@@ -3,6 +3,6 @@ module.exports = {
   scaleway: {
     organization: "Toulouse Ynov Campus",
     token: 'SUPPRIME',
-    region: "fr-par"
+    region: "fr-par2"
   }
 };
