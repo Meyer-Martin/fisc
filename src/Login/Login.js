@@ -16,26 +16,16 @@ function Login() {
 
     const handleLogin = (e) => {
         e.preventDefault();
-        axios.post('http://localhost:3000/user/login', {
+        axios.get('http://localhost:3000/user', {
             headers: {
                 "Authorization": "SUPPRIME"
             },
             email, password
         })
-            .then(() => {
-                axios.get('http://localhost:3000/user', {
-                    headers: {
-                        "Authorization": "SUPPRIME"
-                    }
-                })
-                    .then((users) => {
-                        const userLogged = users.data.data.users.find((user) => email === user.email);
-                        localStorage.setItem('user', JSON.stringify(userLogged));
-                        redirectToDashboard(navigate);
-                    })
-                    .catch(() => {
-                        setError('Une erreur s\'est produite');
-                    });
+            .then((res) => {
+               const userLogged = res.data.data.users.find((user) => email === user.email);
+               localStorage.setItem('user', JSON.stringify(userLogged));
+                redirectToDashboard(navigate);
             })
             .catch(() => {
                 setError('Une erreur s\'est produite');
