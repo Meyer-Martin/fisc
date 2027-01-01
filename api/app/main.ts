@@ -1,16 +1,31 @@
-import app from "./index";
-import ip from 'ip';
+import app from './index';
+import { env } from './config/env';
+import { provisioner } from './provisioning';
+import { markInterrupted } from './repositories/server.repository';
+import { findUserByEmail, insertUser } from './repositories/user.repository';
 import logger from './util/logger';
-import dotenv from 'dotenv';
+import { hashPassword } from './util/password';
 
-dotenv.config();
+async function createFirstAdmin() {
+  const { adminEmail, adminPassword } = env;
+  if (!adminEmail || !adminPassword) return;
+  if (adminPassword.length < 12) throw new Error('ADMIN_PASSWORD doit contenir au moins 12 caractères');
+  const email = adminEmail.toLowerCase();
+  if (await findUserByEmail(email)) return;
+  await insertUser({
+    name: 'Admin', forename: 'FISC', email, password: await hashPassword(adminPassword), isadmin: true
+  });
+  logger.info('compte administrateur créé');
+}
 
-const start = (port: number) => {
-    try {
-        app.listen(port, () => logger.info(`Server running on: ${ip.address()}:${port}`));
-    } catch (err) {
-        process.exit();
-    }
-};
+async function start() {
+  await provisioner.prepare();
+  await markInterrupted();
+  await createFirstAdmin();
+  app.listen(env.port, () => logger.info({ port: env.port, mode: env.provisioner }, 'API démarrée'));
+}
 
-start(Number(process.env.PORT_API) || 3000);
+start().catch(err => {
+  logger.fatal({ err }, 'démarrage impossible');
+  process.exit(1);
+});

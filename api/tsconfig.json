@@ -2,21 +2,12 @@
   "compilerOptions": {
     "strict": true,
     "module": "CommonJS",
-    "noImplicitAny": true,
-    "preserveConstEnums": true,
-    "esModuleInterop": true,
-    "target": "ESNext",
     "moduleResolution": "node",
+    "esModuleInterop": true,
+    "target": "ES2022",
+    "rootDir": "./app",
     "outDir": "./dist",
-    "baseUrl": "./",
-    "paths": {
-      "@/*": [
-        "./app/*"
-      ]
-    },
+    "skipLibCheck": true
   },
-  "exclude": [
-    "node_modules",
-    "src/private/**/*"
-  ]
+  "include": ["app"]
 }

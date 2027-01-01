@@ -1,18 +1,14 @@
-import express from 'express';
-import { getUser, createUser, login, getUsers, deleteUser, updateUser } from '../controllers/user.controller';
-import { authenticateToken } from '../util/token';
-const userRoutes = express.Router();
+import { Router } from 'express';
+import { createUser, deleteUser, getMe, getUsers, login, updateUser } from '../controllers/user.controller';
+import { authenticate, requireAdmin } from '../util/auth';
 
-userRoutes.route('/')
-  .get(authenticateToken, getUsers)
-  .post(createUser);
+const routes = Router();
+routes.post('/', createUser);
+routes.post('/login', login);
 
-userRoutes.route('/login')
-  .post(login)
+routes.use(authenticate);
+routes.get('/', requireAdmin, getUsers);
+routes.get('/me', getMe);
+routes.route('/:id').put(updateUser).delete(requireAdmin, deleteUser);
 
-userRoutes.route('/:id')
-  .get(authenticateToken, getUser)
-  .put(authenticateToken, updateUser)
-  .delete(authenticateToken, deleteUser);
-
-export default userRoutes;
+export default routes;

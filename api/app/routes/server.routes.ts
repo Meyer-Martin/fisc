@@ -1,15 +1,10 @@
-import express from 'express';
-import { getServer, createServer, getServers, deleteServer, updateServer } from '../controllers/server.controller';
+import { Router } from 'express';
+import { createServer, deleteServer, getServer, getServers } from '../controllers/server.controller';
+import { authenticate } from '../util/auth';
 
-const serverRoutes = express.Router();
+const routes = Router();
+routes.use(authenticate);
+routes.route('/').get(getServers).post(createServer);
+routes.route('/:id').get(getServer).delete(deleteServer);
 
-serverRoutes.route('/')
-  .get(getServers)
-  .post(createServer);
-
-serverRoutes.route('/:id')
-  .get(getServer)
-  .put(updateServer)
-  .delete(deleteServer);
-
-export default serverRoutes;
+export default routes;

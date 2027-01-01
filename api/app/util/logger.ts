@@ -1,14 +1,3 @@
-import logger from 'pino';
+import pino from 'pino';
 
-const log = logger({
-  base: { pid: false },
-  transport: {
-    target: 'pino-pretty',
-    options: {
-      colorized: true
-    }
-  },
-  timestamp: () => `,"time": "${new Date().toLocaleString()}"`
-});
-
-export default log;
+export default pino({ level: process.env.LOG_LEVEL || 'info', base: undefined });

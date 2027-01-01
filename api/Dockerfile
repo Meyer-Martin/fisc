@@ -1,35 +1,20 @@
-FROM node:alpine as builder
-
-WORKDIR /usr/app
-COPY ./package*.json ./
+# À construire depuis la racine du dépôt : docker build -f api/Dockerfile .
+FROM node:22-alpine AS build
+WORKDIR /src
+COPY api/package*.json ./
 RUN npm ci
+COPY api/tsconfig.json ./
+COPY api/app ./app
+RUN npm run build && npm prune --omit=dev
 
-COPY . .
-RUN npm run build
-RUN rm -rf ./node_modules
-RUN npm ci --omit=dev
-
-FROM node:alpine as run 
-
-WORKDIR /usr/app
-COPY --from=builder /usr/app/dist /usr/app/dist
-COPY --from=builder /usr/app/package.json /usr/app/package.json
-COPY --from=builder /usr/app/node_modules /usr/app/node_modules
-COPY --from=builder /usr/app/terraform /usr/app/terraform
-
-
-# Mise à jour et installation des dépendances
-RUN apk update && apk add --no-cache wget unzip
-
-# Téléchargez Terraform depuis le site officiel
-RUN wget https://releases.hashicorp.com/terraform/1.0.5/terraform_1.0.5_linux_amd64.zip
-
-# Décompressez Terraform et placez-le dans le répertoire /usr/local/bin/
-RUN unzip terraform_1.0.5_linux_amd64.zip -d /usr/local/bin/
-
-# Supprimez le fichier ZIP téléchargé
-RUN rm terraform_1.0.5_linux_amd64.zip
-
-
-CMD ["npm", "start"]
-# ENTRYPOINT ["tail", "-f", "/dev/null"]
+FROM node:22-alpine
+ENV NODE_ENV=production TERRAFORM_DIR=/srv/terraform TERRAFORM_STATE_DIR=/srv/data
+COPY --from=hashicorp/terraform:1.9 /bin/terraform /usr/local/bin/terraform
+WORKDIR /srv/api
+COPY --from=build /src/node_modules ./node_modules
+COPY --from=build /src/dist ./dist
+COPY --chown=node:node terraform /srv/terraform
+RUN mkdir /srv/data && chown node:node /srv/data
+USER node
+EXPOSE 3000
+CMD ["node", "dist/main.js"]
