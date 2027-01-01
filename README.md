@@ -49,7 +49,7 @@ flowchart LR
 
 **Pourquoi cette republication ?** Le dépôt d'origine rangeait chaque composant dans une branche différente, ce qui le rendait difficile à lire et à lancer. Son historique contenait aussi des fichiers générés et des identifiants qui n'ont pas leur place dans un dépôt public. Ils ont été retirés de tout l'historique. Les commits de 2023, leurs dates et leurs auteurs sont conservés, avec des adresses e-mail anonymisées.
 
-Le projet d'équipe tel qu'il était en 2023 se trouve sous l'étiquette [`v1-2023`](https://github.com/Meyer-Martin/fisc/tree/v1-2023). Ce que la reprise a changé :
+Le projet d'équipe tel qu'il était en 2023 reste consultable [à cette version](https://github.com/Meyer-Martin/fisc/tree/248ed38183d29c4366977e23b2733c1245d09518). Ce que la reprise a changé :
 
 | En 2023 | Depuis la reprise |
 | --- | --- |
