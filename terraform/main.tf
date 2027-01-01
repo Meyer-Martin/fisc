@@ -1,82 +1,52 @@
 terraform {
+  required_version = ">= 1.3"
+
   required_providers {
     scaleway = {
-      source = "scaleway/scaleway"
+      source  = "scaleway/scaleway"
+      version = "~> 2.49"
     }
   }
-  required_version = ">= 0.13"
 }
 
+# Les identifiants viennent de l'environnement : SCW_ACCESS_KEY,
+# SCW_SECRET_KEY et SCW_DEFAULT_PROJECT_ID. Jamais d'un fichier du dépôt.
 provider "scaleway" {
-  zone       = "fr-par-2"
-  region     = "fr-par"
-  access_key = "SUPPRIME"
-  secret_key = "SUPPRIME"
+  region = var.region
+  zone   = var.zone
 }
 
-variable "project_id" {
-  type        = string
-  default     = "SUPPRIME"
-}
-
-variable "vm_name_pfx" {
-  description = "VM Names"
-  default     = "nextcloud-server-"
-  type        = string
-}
-
-variable "vm_size" {
-  description = "VM Size"
-  default     = 20
-  type        = number
-}
-
-variable "vm_count" {
-  description = "Number of Virtual Machines"
-  default     = 1
-  type        = number
-}
-
-resource "scaleway_instance_ip" "ip" {
-  project_id  = var.project_id
-  count       = var.vm_count
-}
-
-data "scaleway_instance_image" "nextcloud_s" {
-  project_id  = var.project_id
-  image_id    = "SUPPRIME"
-}
-
-resource "scaleway_instance_server" "nextcloud-server" {
-  count       = var.vm_count # Count Value read from variable
-  name        = "${var.vm_name_pfx}-${count.index}"
-  ip_id       = scaleway_instance_ip.ip[count.index].id
-  image       = data.scaleway_instance_image.nextcloud_s.id
-  type        = "DEV1-S"
-  security_group_id = scaleway_instance_security_group.web.id
-  project_id  = var.project_id
-  root_volume {
-    volume_type = "b_ssd"
-    size_in_gb = var.vm_size
-  }
-}
+resource "scaleway_instance_ip" "this" {}
 
 resource "scaleway_instance_security_group" "web" {
-  name           = "http"
-  description    = "allow HTTP and HTTPS traffic"
-  project_id     = var.project_id
+  name                    = "${var.server_name}-web"
+  description             = "HTTP et HTTPS seulement"
+  inbound_default_policy  = "drop"
+  outbound_default_policy = "accept"
 
   inbound_rule {
-    action       = "accept"
-    port         = 80
-    ip_range     = "0.0.0.0/0"
-    protocol     = "TCP"
+    action   = "accept"
+    protocol = "TCP"
+    port     = 80
   }
 
   inbound_rule {
-    action       = "accept"
-    port         = 443
-    ip_range     = "0.0.0.0/0"
-    protocol     = "TCP"
+    action   = "accept"
+    protocol = "TCP"
+    port     = 443
+  }
+}
+
+resource "scaleway_instance_server" "nextcloud" {
+  name              = var.server_name
+  type              = var.instance_type
+  image             = var.nextcloud_image_id
+  ip_id             = scaleway_instance_ip.this.id
+  security_group_id = scaleway_instance_security_group.web.id
+  tags              = ["fisc"]
+
+  root_volume {
+    volume_type = "sbs_volume"
+    size_in_gb  = var.disk_size
   }
 }
