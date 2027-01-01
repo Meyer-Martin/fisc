@@ -10,11 +10,14 @@ export function displaySuccessMessage(message) {
     });
 }
 
-export function displayErrorMessage(message, error) {
-    Swal.fire({
-        icon: 'error',
-        title: 'Oops...',
-        text: message,
-        footer: error
-    })
+export function displayErrorMessage(message, detail) {
+    Swal.fire({icon: 'error', title: message, text: detail});
+}
+
+export async function confirmAction(title, text) {
+    const result = await Swal.fire({
+        icon: 'warning', title, text,
+        showCancelButton: true, confirmButtonText: 'Supprimer', cancelButtonText: 'Annuler'
+    });
+    return result.isConfirmed;
 }

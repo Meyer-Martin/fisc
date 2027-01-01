@@ -1,9 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
-import "rsuite/dist/rsuite.min.css";
 import "./Login.css";
 import {useNavigate} from 'react-router-dom';
-import axios from 'axios';
-import {url} from "../environment";
+import {api, errorText} from "../api";
 import {displayErrorMessage} from "../utils/swal";
 
 function Login() {
@@ -14,54 +12,18 @@ function Login() {
 
     const navigate = useNavigate();
 
-    const handleLogin = (e) => {
-        if (e) {
-            e.preventDefault();
-        }
-        axios.post(`${url}/user/login`, {
-            email, password
+    const openSession = (request, message) => request
+        .then(res => {
+            localStorage.setItem('token', res.data.data.token);
+            navigate('/dashboard');
         })
-            .then((res) => {
-               const token = res.data.data.token;
-                localStorage.setItem('token', token);
-                axios.get(`${url}/user`, {
-                    headers: {
-                        "Authorization": token
-                    }
-                })
-                .then((res) => {
-                    const userLogged = res.data.data.users.find((user) => email === user.email);
-                    if (!userLogged.status) {
-                        displayErrorMessage('Ce compte a été désactivé', 'Compte désactivé');
-                    } else {
-                        localStorage.setItem('id', JSON.stringify(userLogged.id));
-                        redirectToDashboard(navigate);
-                    }
-                });
-            })
-            .catch(error => {
-                displayErrorMessage('Une erreur s\'est produite lors de la connexion', error);
-            });
-    };
+        .catch(error => displayErrorMessage(message, errorText(error)));
 
-    const handleSignUp = (e) => {
-        e.preventDefault();
-        axios.post(`${url}/user`, {
-            name,
-            forename,
-            email,
-            password,
-            isadmin: false,
-            status: true
-        })
-            .then(() => {
-                // Sign in user
-                handleLogin();
-            })
-            .catch(error => {
-                displayErrorMessage('Une erreur s\'est produite lors de l\'inscription', error);
-            });
-    };
+    const handleLogin = () => openSession(
+        api.post('/user/login', {email, password}), 'Connexion impossible');
+
+    const handleSignUp = () => openSession(
+        api.post('/user', {name, forename, email, password}), 'Inscription impossible');
 
     const loginBtn = useRef();
     const signupBtn = useRef();
@@ -108,32 +70,28 @@ function Login() {
         <div className="loginAll loginPage">
             <div className="form-structor">
                 <div className="signup">
-                    <h2 ref={signupBtn} className="form-title" id="signup"><span>or</span>Sign up</h2>
+                    <h2 ref={signupBtn} className="form-title" id="signup"><span>ou</span>Inscription</h2>
                     <div className="form-holder">
                         <input type="text" placeholder="Prénom" className="input" value={name} onChange={e => setName(e.target.value)}/>
                         <input type="text" placeholder="Nom" className="input" value={forename} onChange={e => setForename(e.target.value)}/>
                         <input type="text" placeholder="Email" className="input" value={email} onChange={e => setEmail(e.target.value)}/>
-                        <input type="password" placeholder="Mot de passe" className="input" value={password} onChange={e => setPassword(e.target.value)}/>
+                        <input type="password" placeholder="Mot de passe (12 caractères min.)" className="input" value={password} onChange={e => setPassword(e.target.value)}/>
                     </div>
-                    <button onClick={handleSignUp} className="submit-btn">Sign up</button>
+                    <button onClick={handleSignUp} className="submit-btn">Créer mon compte</button>
                 </div>
                 <div className="login slide-up">
                     <div className="center">
-                        <h2 ref={loginBtn} className="form-title" id="login"><span>or</span>Log in</h2>
+                        <h2 ref={loginBtn} className="form-title" id="login"><span>ou</span>Connexion</h2>
                         <div className="form-holder">
                             <input type="email" placeholder="Email" className="input" value={email} onChange={e => setEmail(e.target.value)}/>
                             <input type="password" placeholder="Mot de passe" className="input" value={password} onChange={e => setPassword(e.target.value)} />
                         </div>
-                        <button onClick={handleLogin} className="submit-btn">Log in</button>
+                        <button onClick={handleLogin} className="submit-btn">Se connecter</button>
                     </div>
                 </div>
             </div>
         </div>
     );
-}
-
-function redirectToDashboard(navigate) {
-    navigate('/dashboard');
 }
 
 export { Login };

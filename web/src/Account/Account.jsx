@@ -2,12 +2,11 @@ import React, {useEffect, useState} from "react";
 import {Navbar} from "../Navbar/Navbar";
 import "./Account.css"
 import {Button, Input} from 'rsuite';
-import axios from 'axios';
-import {headers, url} from "../environment";
+import {api, errorText} from "../api";
 import {displayErrorMessage, displaySuccessMessage} from "../utils/swal";
 
 function Account() {
-    const [id, setId] = useState("");
+    const [id, setId] = useState();
     const [name, setName] = useState("");
     const [forename, setForename] = useState("");
     const [email, setEmail] = useState("");
@@ -15,42 +14,28 @@ function Account() {
     const [showForm, setShowForm] = useState(false);
 
     useEffect(() => {
-        const id = localStorage.getItem('id');
-
-        axios.get(`${url}/user/${id}`, {
-            headers: headers
-        })
-            .then((res) => {
-                const user = res.data.data.user[0];
-                setId(user.id);
-                setName(user.name);
-                setForename(user.forename);
-                setEmail(user.email);
-                setPassword(user.password);
-            });
+        api.get('/user/me')
+            .then(res => show(res.data.data.user))
+            .catch(error => displayErrorMessage('Impossible de lire votre compte', errorText(error)));
     }, []);
 
+    function show(user) {
+        setId(user.id);
+        setName(user.name);
+        setForename(user.forename);
+        setEmail(user.email);
+        setPassword("");
+    }
+
     function updateUser() {
-        const id = localStorage.getItem('id');
-
-
-        axios.put(`${url}/user/${id}`, {
-            name, forename, email, password
-        }, {
-            headers: headers
-        })
-            .then(() => {
+        // Le mot de passe n'est envoyé que s'il change.
+        api.put(`/user/${id}`, {name, forename, email, ...(password && {password})})
+            .then(res => {
+                show(res.data.data.user);
+                setShowForm(false);
                 displaySuccessMessage('Votre compte a bien été mis à jour');
-                const updatedUser = { name, forename, email, password };
-                localStorage.setItem('user', JSON.stringify(updatedUser));
-                setName(name);
-                setForename(forename);
-                setEmail(email);
-                setPassword(password);
             })
-            .catch((error) => {
-                displayErrorMessage('Une erreur s\'est produite dans la mise à jour de votre compte', error);
-            });
+            .catch(error => displayErrorMessage('Le compte n\'a pas été mis à jour', errorText(error)));
     }
 
     return (
@@ -68,9 +53,7 @@ function Account() {
                             <button onClick={() => setShowForm(!showForm)}>Modifier</button>
                         </div>
                         {showForm && (
-                            <form className="update-form" onSubmit={() => {
-                                setShowForm(false);
-                            }}>
+                            <form className="update-form" onSubmit={e => e.preventDefault()}>
                                 <div className="form-group">
                                     <label>Prénom :</label>
                                     <Input type="text" value={name}
@@ -86,7 +69,7 @@ function Account() {
                                     <Input type="email" value={email} onChange={(e) => setEmail(e)}/>
                                 </div>
                                 <div className="form-group">
-                                    <label>Mot de passe:</label>
+                                    <label>Nouveau mot de passe (facultatif) :</label>
                                     <Input type="password" value={password}
                                            onChange={(e) => setPassword(e)}/>
                                 </div>
